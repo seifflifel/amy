@@ -74,8 +74,10 @@ extern const uint32_t pcm_wavetable_len;
 #define AMY_SAMPLE_RATE 48000
 #elif defined __EMSCRIPTEN__
 #define AMY_SAMPLE_RATE 48000
+#elif defined ESP_PLATFORM
+#define AMY_SAMPLE_RATE 48000
 #else
-#define AMY_SAMPLE_RATE 44100 
+#define AMY_SAMPLE_RATE 44100
 #endif
 
 #define PCM_AMY_SAMPLE_RATE 22050
