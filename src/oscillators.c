@@ -645,6 +645,7 @@ SAMPLE render_ks(SAMPLE * buf, uint16_t osc) {
     SAMPLE max_value = 0;
     if(freq >= 55) { // lowest note we can play
         uint16_t buflen = (uint16_t)(AMY_SAMPLE_RATE / freq);
+        if(buflen == 0 || buflen > MAX_KS_BUFFER_LEN) buflen = MAX_KS_BUFFER_LEN;
         for(uint16_t i = 0; i < AMY_BLOCK_SIZE; i++) {
             uint16_t index = (uint16_t)(synth[osc]->step);
             SAMPLE sample = ks_buffer[ks_polyphony_index][index];

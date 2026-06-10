@@ -298,7 +298,13 @@ void esp_read_i2s_input() {
     }
 }
 
-// Make AMY's FABT run forever , as a FreeRTOS task 
+// Override in application code to post-process the rendered audio block before I2S write.
+// Default is a no-op. Looper (looper.c) provides the strong implementation.
+__attribute__((weak)) void amy_audio_block_hook(int16_t *block, int n_frames) {
+    (void)block; (void)n_frames;
+}
+
+// Make AMY's FABT run forever , as a FreeRTOS task
 void esp_fill_audio_buffer_task() {
     while(1) {
         AMY_PROFILE_START(AMY_ESP_FILL_BUFFER)
@@ -314,7 +320,7 @@ void esp_fill_audio_buffer_task() {
         // Write to i2s
         output_sample_type *block = amy_fill_buffer();
 	AMY_PROFILE_STOP(AMY_ESP_FILL_BUFFER)
-
+        amy_audio_block_hook(block, AMY_BLOCK_SIZE);
         last_audio_buffer = block;
         
         // Notify amy_update() that a block is ready (so it can return from amy_render_audio).

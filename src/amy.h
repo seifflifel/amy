@@ -1046,13 +1046,15 @@ extern SAMPLE scan_max(SAMPLE* block, int len);
 // Use the esp32 optimized biquad filter if available
 #ifdef ESP_PLATFORM
 
-// On Arduino, something doesn't allow ESP_TASK_PRIO_MAX in tasks
+// On Arduino, something doesn't allow ESP_TASK_PRIO_MAX in tasks.
+// On ESP-IDF, ESP_TASK_PRIO_MAX == configMAX_PRIORITIES which fails FreeRTOS's
+// uxPriority < configMAX_PRIORITIES assert. Use max-1 = highest valid priority.
 #ifdef ARDUINO
-#define AMY_RENDER_TASK_PRIORITY (20) 
+#define AMY_RENDER_TASK_PRIORITY (20)
 #define AMY_FILL_BUFFER_TASK_PRIORITY (20)
 #else
-#define AMY_RENDER_TASK_PRIORITY (ESP_TASK_PRIO_MAX)
-#define AMY_FILL_BUFFER_TASK_PRIORITY (ESP_TASK_PRIO_MAX)
+#define AMY_RENDER_TASK_PRIORITY (ESP_TASK_PRIO_MAX - 1)
+#define AMY_FILL_BUFFER_TASK_PRIORITY (ESP_TASK_PRIO_MAX - 1)
 #endif
 #define AMY_RENDER_TASK_COREID (0)
 #define AMY_FILL_BUFFER_TASK_COREID (1)

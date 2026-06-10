@@ -424,7 +424,7 @@ int8_t global_init(amy_config_t c) {
 
     amy_global.echo.level = F2S(ECHO_DEFAULT_LEVEL);
     amy_global.echo.delay_samples = (uint32_t)(ECHO_DEFAULT_DELAY_MS / 1000.f * AMY_SAMPLE_RATE);
-    amy_global.echo.max_delay_samples = 65536;
+    amy_global.echo.max_delay_samples = 12000;  // 250ms at 48kHz — avoids 512KB fallback alloc on PSRAM-constrained targets
     amy_global.echo.feedback = F2S(ECHO_DEFAULT_FEEDBACK);
     amy_global.echo.filter_coef = ECHO_DEFAULT_FILTER_COEF;
 
