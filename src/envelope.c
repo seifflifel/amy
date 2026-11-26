@@ -34,6 +34,18 @@ SAMPLE compute_mod_value(uint16_t mod_osc) {
 
 SAMPLE compute_mod_scale(uint16_t osc) {
     uint16_t source = synth[osc]->mod_source;
+    // Synthewi: defensive range check. A boot-time LoadProhibited crash was seen
+    // with mod_source = 17416 on a rendered osc (root cause not found; layout-
+    // sensitive). Never index synth[] out of range — report and treat as no mod.
+    if(AMY_IS_SET(source) && source > AMY_OSCS) {
+        static int reported = 0;
+        if (reported < 3) {
+            reported++;
+            fprintf(stderr, "AMY: invalid mod_source %d on osc %d (status %d) - ignored\n",
+                    source, osc, synth[osc]->status);
+        }
+        return 0;
+    }
     if(AMY_IS_SET(source)) {
         if(source != osc) {  // that would be weird
             hold_and_modify(source);

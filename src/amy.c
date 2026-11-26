@@ -688,6 +688,10 @@ void reset_modosc(struct mod_synthinfo *pmsynth) {
         pmsynth->amp = 0;  // This matters for wave=PARTIAL, where msynth amp is effectively 1-frame delayed.
         pmsynth->last_amp = 0;
         pmsynth->logfreq = 0;
+        // No portamento history yet. Was left uninitialized (malloc'd), so the
+        // first note on an osc with portamento glided from garbage — if that was
+        // NaN the osc stayed silent until portamento was turned off.
+        AMY_UNSET(pmsynth->last_logfreq);
         pmsynth->filter_logfreq = 0;
         AMY_UNSET(pmsynth->last_filter_logfreq);
         pmsynth->duty = 0.5f;
@@ -1338,6 +1342,16 @@ void play_delta(struct delta *d) {
                     // If we're coming out of note-off, set the freq history for portamento.
                     //if (AMY_IS_SET(synth[osc]->note_off_clock))
                     //    msynth[osc]->last_logfreq = initial_logfreq;
+                    // Synthewi: cross-osc portamento. Glide starts from the most recent
+                    // note-on pitch of ANY portamento-enabled osc, so with one osc per
+                    // pad a new pad glides from the previously played pad. The first
+                    // note ever has no history and starts directly on pitch.
+                    if (synth[osc]->portamento_alpha != 0) {
+                        static float last_note_logfreq = NAN;  // = unset (AMY_UNSET_FLOAT isn't a constant initializer)
+                        if (AMY_IS_SET(last_note_logfreq))
+                            msynth[osc]->last_logfreq = last_note_logfreq;
+                        last_note_logfreq = initial_logfreq;
+                    }
                     // Now we've tested that, we can reset note-off clocks.
                     AMY_UNSET(synth[osc]->note_off_clock);  // Most recent note event is not note-off.
                     //AMY_UNSET(synth[osc]->zero_amp_clock);
@@ -1474,8 +1488,8 @@ void hold_and_modify(uint16_t osc) {
 
     // copy all the modifier variables
     float logfreq = combine_controls(ctrl_inputs, synth[osc]->logfreq_coefs);
-    if (synth[osc]->portamento_alpha == 0) {
-        msynth[osc]->logfreq = logfreq;
+    if (synth[osc]->portamento_alpha == 0 || AMY_IS_UNSET(msynth[osc]->last_logfreq)) {
+        msynth[osc]->logfreq = logfreq;  // no glide, or nothing to glide from yet
     } else {
         msynth[osc]->logfreq = logfreq + synth[osc]->portamento_alpha * (msynth[osc]->last_logfreq - logfreq);
     }

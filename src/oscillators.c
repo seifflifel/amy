@@ -489,6 +489,11 @@ SAMPLE render_sine(SAMPLE* buf, uint16_t osc) {
 SAMPLE compute_mod_sine(uint16_t osc) { 
     // One sample pulled out of render_lut.
     const LUT *lut = synth[osc]->lut;
+    // Synthewi: the LUT is only chosen in sine_note_on() (via a note-on or the
+    // mod-source trigger on a carrier note-on). A mod-source osc that has never
+    // been triggered has lut == NULL — reading it crashed (LoadProhibited) when
+    // a carrier was rendered before its first note-on (e.g. the startup bleep).
+    if (lut == NULL) return 0;
     int lut_mask = lut->table_size - 1;
     int lut_bits = lut->log_2_table_size;
     int16_t base_index = INT_OF_P(synth[osc]->phase, lut_bits);
